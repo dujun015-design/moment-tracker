@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>时光记录器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #faf8f5;
+      --bg-elevated: #ffffff;
+      --card: #ffffff;
+      --card-hover: #f5f2ed;
+      --fg: #2d2a26;
+      --fg-muted: #7a746a;
+      --accent: #e8742a;
+      --accent-soft: rgba(232, 116, 42, 0.12);
+      --accent-glow: rgba(232, 116, 42, 0.25);
+      --success: #2a9d6e;
+      --danger: #d64545;
+      --border: #e8e4dc;
+      --border-light: #f0ede7;
+      --shadow: rgba(45, 42, 38, 0.06);
+      --shadow-lg: rgba(45, 42, 38, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Outfit', 'Noto Sans SC', sans-serif;
+    }
+
+    /* 背景装饰 */
+    .bg-pattern {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .bg-pattern::before {
+      content: '';
+      position: absolute;
+      top: -20%;
+      right: -10%;
+      width: 60%;
+      height: 60%;
+      background: radial-gradient(circle, rgba(232, 116, 42, 0.06) 0%, transparent 60%);
+      animation: float 15s ease-in-out infinite;
+    }
+
+    .bg-pattern::after {
+      content: '';
+      position: absolute;
+      bottom: -10%;
+      left: -10%;
+      width: 50%;
+      height: 50%;
+      background: radial-gradient(circle, rgba(42, 157, 110, 0.05) 0%, transparent 60%);
+      animation: float 18s ease-in-out infinite reverse;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(20px, -20px) scale(1.05); }
+    }
+
+    /* 网格装饰 */
+    .grid-pattern {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image: 
+        linear-gradient(var(--border-light) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border-light) 1px, transparent 1px);
+      background-size: 40px 40px;
+      opacity: 0.5;
+    }
+
+    /* 卡片样式 */
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+      transition: all 0.25s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 4px 20px var(--shadow-lg);
+    }
+
+    /* 滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--fg-muted);
+    }
+
+    /* 输入框 */
+    .input-field {
+      background: var(--bg);
+      border: 2px solid var(--border);
+      color: var(--fg);
+      padding: 14px 18px;
+      border-radius: 14px;
+      width: 100%;
+      font-size: 16px;
+      transition: all 0.2s ease;
+    }
+
+    .input-field:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .input-field::placeholder {
+      color: var(--fg-muted);
+    }
+
+    /* 按钮 */
+    .btn {
+      padding: 14px 28px;
+      border-radius: 14px;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      cursor: pointer;
+      border: none;
+      font-size: 15px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px var(--accent-glow);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      color: var(--fg);
+      border: 2px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--fg-muted);
+      padding: 8px 12px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Tab 导航 */
+    .tab-nav {
+      display: flex;
+      gap: 6px;
+      background: var(--card);
+      padding: 6px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--fg-muted);
+      border: none;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 4px 12px var(--accent-glow);
+    }
+
+    .tab-btn:not(.active):hover {
+      color: var(--fg);
+      background: var(--bg);
+    }
+
+    /* 记录卡片 */
+    .record-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+      animation: slideUp 0.4s ease backwards;
+    }
+
+    .record-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px var(--shadow-lg);
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+    }
+
+    /* 项目标签 */
+    .project-tag {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+      border: 2px solid var(--border);
+      background: var(--card);
+      transition: all 0.15s ease;
+      font-weight: 500;
+    }
+
+    .project-tag:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .project-tag.selected {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    /* 心情选择器 */
+    .mood-option {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 2px solid var(--border);
+      transition: all 0.2s ease;
+      background: var(--card);
+    }
+
+    .mood-option:hover {
+      transform: scale(1.08);
+      border-color: var(--fg-muted);
+    }
+
+    .mood-option.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* 心情标签 */
+    .mood-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* 图表 */
+    .chart-bar {
+      height: 10px;
+      border-radius: 5px;
+      transition: width 0.6s ease;
+    }
+
+    .chart-bar-bg {
+      height: 10px;
+      border-radius: 5px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--fg);
+      color: var(--bg);
+      padding: 14px 28px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.3s ease;
+      z-index: 1000;
+      box-shadow: 0 8px 24px var(--shadow-lg);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* 入场动画 */
+    .fade-in {
+      animation: fadeIn 0.5s ease backwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+    }
+
+    /* 减少动画 */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* iOS 安全区域 */
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 16px);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(45, 42, 38, 0.4);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-elevated);
+      border-radius: 24px 24px 0 0;
+      padding: 24px;
+      z-index: 101;
+      transform: translateY(100%);
+      transition: transform 0.3s ease;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 -8px 40px var(--shadow-lg);
+    }
+
+    .modal-content.show {
+      transform: translateY(0);
+    }
+
+    /* 时间显示 */
+    .time-display {
+      font-family: 'Outfit', monospace;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, var(--accent), #f4a261);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* 统计卡片 */
+    .stat-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px var(--shadow);
+    }
+
+    .stat-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--fg-muted);
+      margin-top: 4px;
+    }
+
+    /* 活跃格子 */
+    .activity-cell {
+      aspect-ratio: 1;
+      border-radius: 4px;
+      transition: all 0.2s ease;
+    }
+
+    .activity-cell:hover {
+      transform: scale(1.3);
+    }
+  </style>
+</head>
+<body class="safe-top safe-bottom">
+  <div class="bg-pattern"></div>
+  <div class="grid-pattern"></div>
+  
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <!-- 主容器 -->
+  <div class="max-w-lg mx-auto px-4 py-6">
+    <!-- Header -->
+    <header class="mb-6 fade-in">
+      <h1 class="font-display text-2xl font-bold mb-1">时光记录器</h1>
+      <p class="text-[var(--fg-muted)] text-sm">记录每一刻，让时间更有价值</p>
+    </header>
+
+    <!-- Tab 导航 -->
+    <nav class="tab-nav mb-6 fade-in" style="animation-delay: 0.05s;">
+      <button class="tab-btn active" data-tab="record">记录</button>
+      <button class="tab-btn" data-tab="history">历史</button>
+      <button class="tab-btn" data-tab="analysis">分析</button>
+      <button class="tab-btn" data-tab="settings">设置</button>
+    </nav>
+
+    <!-- Tab 内容 -->
+    <main>
+      <!-- 记录面板 -->
+      <section id="tab-record" class="tab-content fade-in" style="animation-delay: 0.1s;">
+        <div class="card p-6 mb-4">
+          <!-- 当前时间 -->
+          <div class="text-center mb-6">
+            <div id="currentTime" class="time-display text-5xl">--:--:--</div>
+            <div id="currentDate" class="text-[var(--fg-muted)] text-sm mt-2">----年--月--日</div>
+          </div>
+
+          <!-- 记录表单 -->
+          <form id="recordForm" class="space-y-5">
+            <!-- 活动 -->
+            <div>
+              <label class="block text-sm font-medium mb-2 text-[var(--fg-muted)]">正在做什么</label>
+              <input type="text" id="activity" class="input-field" placeholder="例如：写代码、看书、运动..." required>
+            </div>
+
+            <!-- 项目 -->
+            <div>
+              <label class="block text-sm font-medium mb-2 text-[var(--fg-muted)]">所属项目</label>
+              <div id="projectTags" class="flex flex-wrap gap-2 mb-2"></div>
+              <input type="text" id="customProject" class="input-field" placeholder="或输入新项目名">
+            </div>
+
+            <!-- 心情 -->
+            <div>
+              <label class="block text-sm font-medium mb-2 text-[var(--fg-muted)]">此刻心情</label>
+              <div id="moodSelector" class="flex justify-between gap-2">
+                <button type="button" class="mood-option" data-mood="happy" data-label="开心" aria-label="开心">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8742a" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M8 14s1.5 2 4 2 4-2 4-2"/>
+                    <line x1="9" y1="9" x2="9.01" y2="9"/>
+                    <line x1="15" y1="9" x2="15.01" y2="9"/>
+                  </svg>
+                </button>
+                <button type="button" class="mood-option" data-mood="calm" data-label="平静" aria-label="平静">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2a9d6e" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="8" y1="15" x2="16" y2="15"/>
+                    <line x1="9" y1="9" x2="9.01" y2="9"/>
+                    <line x1="15" y1="9" x2="15.01" y2="9"/>
+                  </svg>
+                </button>
+                <button type="button" class="mood-option" data-mood="tired" data-label="疲惫" aria-label="疲惫">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7a746a" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="8" y1="15" x2="16" y2="15"/>
+                    <line x1="9" y1="9" x2="9.01" y2="9"/>
+                    <line x1="15" y1="9" x2="15.01" y2="9"/>
+                  </svg>
+                </button>
+                <button type="button" class="mood-option" data-mood="sad" data-label="低落" aria-label="低落">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#5a7dd6" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M16 16s-1.5-2-4-2-4 2-4 2"/>
+                    <line x1="9" y1="9" x2="9.01" y2="9"/>
+                    <line x1="15" y1="9" x2="15.01" y2="9"/>
+                  </svg>
+                </button>
+                <button type="button" class="mood-option" data-mood="focused" data-label="专注" aria-label="专注">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d64545" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <circle cx="12" cy="12" r="3"/>
+                    <line x1="12" y1="2" x2="12" y2="4"/>
+                    <line x1="12" y1="20" x2="12" y2="22"/>
+                    <line x1="2" y1="12" x2="4" y2="12"/>
+                    <line x1="20" y1="12" x2="22" y2="12"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 备注 -->
+            <div>
+              <label class="block text-sm font-medium mb-2 text-[var(--fg-muted)]">备注（可选）</label>
+              <textarea id="notes" class="input-field resize-none" rows="2" placeholder="任何想补充的..."></textarea>
+            </div>
+
+            <!-- 提交 -->
+            <button type="submit" class="btn btn-primary w-full">
+              <span class="flex items-center justify-center gap-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M12 5v14M5 12h14"/>
+                </svg>
+                记录此刻
+              </span>
+            </button>
+          </form>
+        </div>
+
+        <!-- 快捷指令提示 -->
+        <div class="card p-4">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-[var(--accent-soft)] flex items-center justify-center flex-shrink-0">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-medium text-sm mb-1">iOS 快捷指令支持</h3>
+              <p class="text-xs text-[var(--fg-muted)]">通过 URL 参数快速记录：<code class="bg-[var(--bg)] px-1.5 py-0.5 rounded text-[var(--accent)] font-mono text-xs">?activity=内容&project=项目</code></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 历史面板 -->
+      <section id="tab-history" class="tab-content hidden">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display text-lg font-bold">历史记录</h2>
+          <select id="historyFilter" class="input-field py-2 px-3 text-sm w-auto">
+            <option value="all">全部</option>
+            <option value="today">今天</option>
+            <option value="week">本周</option>
+            <option value="month">本月</option>
+          </select>
+        </div>
+
+        <div id="historyList" class="space-y-3"></div>
+
+        <div id="emptyHistory" class="hidden text-center py-12">
+          <div class="w-16 h-16 rounded-2xl bg-[var(--border)] flex items-center justify-center mx-auto mb-4">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--fg-muted)" stroke-width="1.5">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+            </svg>
+          </div>
+          <p class="text-[var(--fg-muted)]">暂无记录</p>
+          <p class="text-[var(--fg-muted)] text-sm mt-1">开始记录你的第一条吧</p>
+        </div>
+      </section>
+
+      <!-- 分析面板 -->
+      <section id="tab-analysis" class="tab-content hidden">
+        <!-- 时间范围 -->
+        <div class="card p-4 mb-4">
+          <h3 class="font-medium mb-3 text-sm">选择分析范围</h3>
+          <div class="flex gap-2 mb-3">
+            <button class="btn btn-primary text-sm flex-1 range-btn" data-range="week">本周</button>
+            <button class="btn btn-secondary text-sm flex-1 range-btn" data-range="month">本月</button>
+            <button class="btn btn-secondary text-sm flex-1 range-btn" data-range="year">本年</button>
+            <button class="btn btn-secondary text-sm flex-1 range-btn" data-range="custom">自定义</button>
+          </div>
+          
+          <div id="customDateRange" class="hidden">
+            <div class="flex gap-2 mb-3">
+              <div class="flex-1">
+                <label class="text-xs text-[var(--fg-muted)] block mb-1">开始</label>
+                <input type="date" id="startDate" class="input-field py-2">
+              </div>
+              <div class="flex-1">
+                <label class="text-xs text-[var(--fg-muted)] block mb-1">结束</label>
+                <input type="date" id="endDate" class="input-field py-2">
+              </div>
+            </div>
+            <button id="applyCustomRange" class="btn btn-primary w-full text-sm">应用</button>
+          </div>
+        </div>
+
+        <div id="analysisContent"></div>
+      </section>
+
+      <!-- 设置面板 -->
+      <section id="tab-settings" class="tab-content hidden">
+        <div class="space-y-4">
+          <!-- 数据管理 -->
+          <div class="card p-5">
+            <h3 class="font-medium mb-4">数据管理</h3>
+            <div class="space-y-3">
+              <button id="exportData" class="btn btn-secondary w-full flex items-center justify-center gap-2">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+                导出数据
+              </button>
+              
+              <div>
+                <input type="file" id="importFile" accept=".json" class="hidden">
+                <button id="importBtn" class="btn btn-secondary w-full flex items-center justify-center gap-2">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                  导入数据
+                </button>
+              </div>
+              
+              <button id="clearData" class="btn w-full flex items-center justify-center gap-2" style="color: var(--danger); border: 2px solid var(--danger); background: transparent;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="3 6 5 6 21 6"/>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+                清除所有数据
+              </button>
+            </div>
+          </div>
+
+          <!-- 项目管理 -->
+          <div class="card p-5">
+            <h3 class="font-medium mb-4">项目管理</h3>
+            <div id="projectManager" class="space-y-2 mb-3"></div>
+            <div class="flex gap-2">
+              <input type="text" id="newProjectInput" class="input-field flex-1" placeholder="添加新项目">
+              <button id="addProjectBtn" class="btn btn-primary px-4">添加</button>
+            </div>
+          </div>
+
+          <!-- 关于 -->
+          <div class="card p-5">
+            <h3 class="font-medium mb-2">关于</h3>
+            <p class="text-sm text-[var(--fg-muted)]">时光记录器 - 记录生活中的每一刻，用数据洞察时间的价值。</p>
+            <p class="text-xs text-[var(--fg-muted)] mt-2 opacity-70">数据存储在本地浏览器中，建议定期导出备份。</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 编辑 Modal -->
+  <div id="editModal" class="modal-overlay"></div>
+  <div id="editModalContent" class="modal-content safe-bottom">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-display text-lg font-bold">编辑记录</h3>
+      <button id="closeEditModal" class="btn btn-ghost p-2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <form id="editForm" class="space-y-4">
+      <input type="hidden" id="editId">
+      <div>
+        <label class="block text-sm font-medium mb-2 text-[var(--fg-muted)]">活动内容</label>
+        <input type="text" id="editActivity" class="input-field" required>
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-2 text-[var(--fg-muted)]">项目</label>
+        <input type="text" id="editProject" class="input-field">
+      </div>
+      <div>
+        <label class="block text-sm font-medium mb-2 text-[var(--fg-muted)]">备注</label>
+        <textarea id="editNotes" class="input-field resize-none" rows="2"></textarea>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button type="button" id="deleteRecord" class="btn flex-1" style="color: var(--danger); border: 2px solid var(--danger); background: transparent;">删除</button>
+        <button type="submit" class="btn btn-primary flex-1">保存</button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // ==================== 数据配置 ====================
+    const STORAGE_KEY = 'timeTracker_records';
+    const PROJECTS_KEY = 'timeTracker_projects';
+    const defaultProjects = ['工作', '学习', '运动', '娱乐', '休息', '家务'];
+    
+    const moodConfig = {
+      happy: { label: '开心', color: '#e8742a', bgColor: 'rgba(232, 116, 42, 0.15)' },
+      calm: { label: '平静', color: '#2a9d6e', bgColor: 'rgba(42, 157, 110, 0.15)' },
+      tired: { label: '疲惫', color: '#7a746a', bgColor: 'rgba(122, 116, 106, 0.15)' },
+      sad: { label: '低落', color: '#5a7dd6', bgColor: 'rgba(90, 125, 214, 0.15)' },
+      focused: { label: '专注', color: '#d64545', bgColor: 'rgba(214, 69, 69, 0.15)' }
+    };
+
+    let records = [];
+    let projects = [];
+    let selectedMood = null;
+    let selectedProject = null;
+    let currentEditId = null;
+
+    // ==================== 工具函数 ====================
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substr(2);
+    }
+
+    function formatDate(date) {
+      const d = new Date(date);
+      return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+    }
+
+    function formatTime(date) {
+      const d = new Date(date);
+      return d.toTimeString().split(' ')[0];
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // ==================== 数据持久化 ====================
+    function loadRecords() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        records = data ? JSON.parse(data) : [];
+      } catch (e) {
+        records = [];
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function loadProjects() {
+      try {
+        const data = localStorage.getItem(PROJECTS_KEY);
+        projects = data ? JSON.parse(data) : [...defaultProjects];
+      } catch (e) {
+        projects = [...defaultProjects];
+      }
+    }
+
+    function saveProjects() {
+      localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects));
+    }
+
+    // ==================== 记录管理 ====================
+    function addRecord(data) {
+      const record = {
+        id: generateId(),
+        timestamp: new Date().toISOString(),
+        activity: data.activity,
+        project: data.project || '',
+        mood: data.mood || '',
+        notes: data.notes || ''
+      };
+      records.unshift(record);
+      saveRecords();
+      return record;
+    }
+
+    function updateRecord(id, data) {
+      const index = records.findIndex(r => r.id === id);
+      if (index !== -1) {
+        records[index] = { ...records[index], ...data };
+        saveRecords();
+      }
+    }
+
+    function deleteRecord(id) {
+      records = records.filter(r => r.id !== id);
+      saveRecords();
+    }
+
+    // ==================== UI 渲染 ====================
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('currentTime').textContent = formatTime(now);
+      document.getElementById('currentDate').textContent = formatDate(now);
+    }
+
+    function renderProjectTags() {
+      const container = document.getElementById('projectTags');
+      container.innerHTML = projects.slice(0, 6).map(p => `
+        <span class="project-tag ${selectedProject === p ? 'selected' : ''}" data-project="${p}">${p}</span>
+      `).join('');
+
+      container.querySelectorAll('.project-tag').forEach(tag => {
+        tag.addEventListener('click', () => {
+          const project = tag.dataset.project;
+          if (selectedProject === project) {
+            selectedProject = null;
+          } else {
+            selectedProject = project;
+            document.getElementById('customProject').value = '';
+          }
+          renderProjectTags();
+        });
+      });
+    }
+
+    function renderMoodSelector() {
+      document.querySelectorAll('.mood-option').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mood-option').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          selectedMood = btn.dataset.mood;
+        });
+      });
+    }
+
+    function renderHistoryList(filter = 'all') {
+      const container = document.getElementById('historyList');
+      const emptyState = document.getElementById('emptyHistory');
+      
+      let filtered = [...records];
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      
+      if (filter === 'today') {
+        filtered = records.filter(r => new Date(r.timestamp) >= today);
+      } else if (filter === 'week') {
+        const weekAgo = new Date(today);
+        weekAgo.setDate(weekAgo.getDate() - 7);
+        filtered = records.filter(r => new Date(r.timestamp) >= weekAgo);
+      } else if (filter === 'month') {
+        const monthAgo = new Date(today);
+        monthAgo.setMonth(monthAgo.getMonth() - 1);
+        filtered = records.filter(r => new Date(r.timestamp) >= monthAgo);
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      
+      const grouped = {};
+      filtered.forEach(r => {
+        const dateKey = new Date(r.timestamp).toDateString();
+        if (!grouped[dateKey]) grouped[dateKey] = [];
+        grouped[dateKey].push(r);
+      });
+
+      container.innerHTML = Object.entries(grouped).map(([dateKey, items], groupIndex) => {
+        const date = new Date(dateKey);
+        const isToday = date.toDateString() === new Date().toDateString();
+        const dateLabel = isToday ? '今天' : formatDate(date);
+        
+        return `
+          <div class="mb-4" style="animation-delay: ${groupIndex * 0.05}s">
+            <div class="text-xs font-medium text-[var(--fg-muted)] mb-2 px-1">${dateLabel}</div>
+            <div class="space-y-2">
+              ${items.map(r => renderRecordCard(r)).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.addEventListener('click', () => openEditModal(btn.dataset.id));
+      });
+    }
+
+    function renderRecordCard(record) {
+      const mood = moodConfig[record.mood] || null;
+      const time = new Date(record.timestamp);
+      const timeStr = `${String(time.getHours()).padStart(2, '0')}:${String(time.getMinutes()).padStart(2, '0')}`;
+      
+      return `
+        <div class="record-card flex items-start gap-3">
+          <div class="text-xs font-medium text-[var(--accent)] pt-1.5 w-12">${timeStr}</div>
+          <div class="flex-1 min-w-0">
+            <div class="font-medium text-sm mb-1.5">${record.activity}</div>
+            <div class="flex flex-wrap items-center gap-2">
+              ${record.project ? `<span class="text-xs px-2.5 py-1 rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] font-medium">${record.project}</span>` : ''}
+              ${mood ? `<span class="mood-tag" style="background: ${mood.bgColor}; color: ${mood.color}">${mood.label}</span>` : ''}
+            </div>
+            ${record.notes ? `<div class="text-xs text-[var(--fg-muted)] mt-2 opacity-80">${record.notes}</div>` : ''}
+          </div>
+          <button class="edit-btn btn-ghost p-2 opacity-50 hover:opacity-100" data-id="${record.id}" aria-label="编辑">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderAnalysis(startDate, endDate) {
+      const container = document.getElementById('analysisContent');
+      
+      const filtered = records.filter(r => {
+        const date = new Date(r.timestamp);
+        return date >= startDate && date <= endDate;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="card p-8 text-center">
+            <p class="text-[var(--fg-muted)]">该时间段内暂无记录</p>
+          </div>
+        `;
+        return;
+      }
+
+      const totalRecords = filtered.length;
+      const projectCounts = {};
+      const moodCounts = {};
+      const dailyCounts = {};
+      
+      filtered.forEach(r => {
+        if (r.project) {
+          projectCounts[r.project] = (projectCounts[r.project] || 0) + 1;
+        }
+        if (r.mood) {
+          moodCounts[r.mood] = (moodCounts[r.mood] || 0) + 1;
+        }
+        const dayKey = new Date(r.timestamp).toDateString();
+        dailyCounts[dayKey] = (dailyCounts[dayKey] || 0) + 1;
+      });
+
+      const topProjects = Object.entries(projectCounts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+      const topMoods = Object.entries(moodCounts)
+        .sort((a, b) => b[1] - a[1]);
+      
+      const days = Math.max(Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)), 1);
+      const avgPerDay = (totalRecords / days).toFixed(1);
+
+      container.innerHTML = `
+        <!-- 总览 -->
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="stat-card">
+            <div class="stat-value">${totalRecords}</div>
+            <div class="stat-label">总记录数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${avgPerDay}</div>
+            <div class="stat-label">日均记录</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${Object.keys(dailyCounts).length}</div>
+            <div class="stat-label">活跃天数</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">${topProjects.length}</div>
+            <div class="stat-label">涉及项目</div>
+          </div>
+        </div>
+
+        <!-- 项目分布 -->
+        ${topProjects.length > 0 ? `
+        <div class="card p-5 mb-4">
+          <h3 class="font-medium mb-4">项目分布</h3>
+          <div class="space-y-3">
+            ${topProjects.map(([project, count], i) => {
+              const percent = Math.round((count / totalRecords) * 100);
+              const colors = ['#e8742a', '#2a9d6e', '#5a7dd6', '#d64545', '#7a746a'];
+              return `
+                <div>
+                  <div class="flex justify-between text-sm mb-1.5">
+                    <span class="font-medium">${project}</span>
+                    <span class="text-[var(--fg-muted)]">${count} 次 (${percent}%)</span>
+                  </div>
+                  <div class="chart-bar-bg">
+                    <div class="chart-bar" style="width: ${percent}%; background: ${colors[i % colors.length]}"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+        ` : ''}
+
+        <!-- 心情分布 -->
+        ${topMoods.length > 0 ? `
+        <div class="card p-5 mb-4">
+          <h3 class="font-medium mb-4">心情分布</h3>
+          <div class="flex flex-wrap gap-2">
+            ${topMoods.map(([mood, count]) => {
+              const config = moodConfig[mood];
+              if (!config) return '';
+              const percent = Math.round((count / totalRecords) * 100);
+              return `
+                <div class="flex items-center gap-2 px-4 py-2 rounded-xl" style="background: ${config.bgColor}">
+                  <span class="font-medium" style="color: ${config.color}">${config.label}</span>
+                  <span class="text-sm text-[var(--fg-muted)]">${count}次 (${percent}%)</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+        ` : ''}
+
+        <!-- 活跃热力图 -->
+        <div class="card p-5">
+          <h3 class="font-medium mb-4">活跃时间</h3>
+          <div class="grid grid-cols-7 gap-1.5">
+            ${generateActivityGrid(startDate, endDate, dailyCounts)}
+          </div>
+          <div class="flex justify-between items-center text-xs text-[var(--fg-muted)] mt-3">
+            <span>少</span>
+            <div class="flex gap-1">
+              ${['#f5f2ed', '#fde4cc', '#f9c89a', '#f4a261', '#e8742a'].map(color => `
+                <div class="w-4 h-4 rounded" style="background: ${color}"></div>
+              `).join('')}
+            </div>
+            <span>多</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function generateActivityGrid(startDate, endDate, dailyCounts) {
+      const maxCount = Math.max(...Object.values(dailyCounts), 1);
+      const colors = ['#f5f2ed', '#fde4cc', '#f9c89a', '#f4a261', '#e8742a'];
+      let html = '';
+      const current = new Date(startDate);
+      
+      while (current <= endDate) {
+        const dayKey = current.toDateString();
+        const count = dailyCounts[dayKey] || 0;
+        const ratio = count > 0 ? count / maxCount : 0;
+        const colorIndex = Math.min(Math.floor(ratio * 5), 4);
+        
+        html += `
+          <div class="activity-cell" 
+               style="background: ${colors[colorIndex]}"
+               title="${formatDate(current)}: ${count}条记录">
+          </div>
+        `;
+        
+        current.setDate(current.getDate() + 1);
+      }
+      
+      return html;
+    }
+
+    function renderProjectManager() {
+      const container = document.getElementById('projectManager');
+      container.innerHTML = projects.map(p => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-[var(--bg)] border border-[var(--border)]">
+          <span class="text-sm font-medium">${p}</span>
+          <button class="btn-ghost p-1.5 rounded-lg hover:bg-[var(--accent-soft)]" data-delete-project="${p}" style="color: var(--fg-muted)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('[data-delete-project]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const project = btn.dataset.deleteProject;
+          if (confirm(`确定删除项目「${project}」吗？`)) {
+            projects = projects.filter(p => p !== project);
+            saveProjects();
+            renderProjectManager();
+            renderProjectTags();
+            showToast('项目已删除');
+          }
+        });
+      });
+    }
+
+    // ==================== Tab 切换 ====================
+    function initTabs() {
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabContents = document.querySelectorAll('.tab-content');
+
+      tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tabId = btn.dataset.tab;
+          
+          tabBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          
+          tabContents.forEach(content => {
+            content.classList.add('hidden');
+            content.classList.remove('fade-in');
+          });
+          
+          const targetContent = document.getElementById(`tab-${tabId}`);
+          targetContent.classList.remove('hidden');
+          void targetContent.offsetWidth;
+          targetContent.classList.add('fade-in');
+
+          if (tabId === 'analysis') {
+            const now = new Date();
+            const weekAgo = new Date(now);
+            weekAgo.setDate(weekAgo.getDate() - 7);
+            renderAnalysis(weekAgo, now);
+          }
+          
+          if (tabId === 'history') {
+            renderHistoryList(document.getElementById('historyFilter').value);
+          }
+        });
+      });
+    }
+
+    // ==================== 事件处理 ====================
+    function initForm() {
+      const form = document.getElementById('recordForm');
+      
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        const activity = document.getElementById('activity').value.trim();
+        const customProject = document.getElementById('customProject').value.trim();
+        const notes = document.getElementById('notes').value.trim();
+        
+        if (!activity) {
+          showToast('请输入活动内容');
+          return;
+        }
+
+        addRecord({
+          activity,
+          project: customProject || selectedProject || '',
+          mood: selectedMood || '',
+          notes
+        });
+
+        form.reset();
+        selectedMood = null;
+        selectedProject = null;
+        document.querySelectorAll('.mood-option').forEach(b => b.classList.remove('selected'));
+        renderProjectTags();
+        
+        showToast('记录成功');
+      });
+    }
+
+    function initAnalysisControls() {
+      const rangeBtns = document.querySelectorAll('.range-btn');
+      const customRange = document.getElementById('customDateRange');
+      
+      rangeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          rangeBtns.forEach(b => {
+            b.classList.remove('btn-primary');
+            b.classList.add('btn-secondary');
+          });
+          btn.classList.remove('btn-secondary');
+          btn.classList.add('btn-primary');
+          
+          const range = btn.dataset.range;
+          const now = new Date();
+          let startDate, endDate;
+          
+          if (range === 'week') {
+            startDate = new Date(now);
+            startDate.setDate(startDate.getDate() - 7);
+            endDate = now;
+            customRange.classList.add('hidden');
+          } else if (range === 'month') {
+            startDate = new Date(now);
+            startDate.setMonth(startDate.getMonth() - 1);
+            endDate = now;
+            customRange.classList.add('hidden');
+          } else if (range === 'year') {
+            startDate = new Date(now.getFullYear(), 0, 1);
+            endDate = now;
+            customRange.classList.add('hidden');
+          } else if (range === 'custom') {
+            customRange.classList.remove('hidden');
+            return;
+          }
+          
+          renderAnalysis(startDate, endDate);
+        });
+      });
+
+      document.getElementById('applyCustomRange').addEventListener('click', () => {
+        const startValue = document.getElementById('startDate').value;
+        const endValue = document.getElementById('endDate').value;
+        
+        if (!startValue || !endValue) {
+          showToast('请选择日期范围');
+          return;
+        }
+        
+        const startDate = new Date(startValue);
+        const endDate = new Date(endValue);
+        endDate.setHours(23, 59, 59);
+        
+        if (startDate > endDate) {
+          showToast('开始日期不能晚于结束日期');
+          return;
+        }
+        
+        renderAnalysis(startDate, endDate);
+      });
+    }
+
+    function initSettings() {
+      document.getElementById('exportData').addEventListener('click', () => {
+        const data = {
+          records,
+          projects,
+          exportedAt: new Date().toISOString()
+        };
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `时光记录_${formatDate(new Date())}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('数据已导出');
+      });
+
+      document.getElementById('importBtn').addEventListener('click', () => {
+        document.getElementById('importFile').click();
+      });
+
+      document.getElementById('importFile').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const data = JSON.parse(event.target.result);
+            if (data.records) {
+              records = data.records;
+              saveRecords();
+            }
+            if (data.projects) {
+              projects = data.projects;
+              saveProjects();
+            }
+            renderProjectTags();
+            renderProjectManager();
+            showToast('数据导入成功');
+          } catch (err) {
+            showToast('导入失败，文件格式错误');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('clearData').addEventListener('click', () => {
+        if (confirm('确定清除所有数据吗？此操作不可恢复！')) {
+          records = [];
+          saveRecords();
+          showToast('数据已清除');
+        }
+      });
+
+      document.getElementById('addProjectBtn').addEventListener('click', () => {
+        const input = document.getElementById('newProjectInput');
+        const name = input.value.trim();
+        if (!name) return;
+        if (projects.includes(name)) {
+          showToast('项目已存在');
+          return;
+        }
+        projects.push(name);
+        saveProjects();
+        renderProjectManager();
+        renderProjectTags();
+        input.value = '';
+        showToast('项目已添加');
+      });
+    }
+
+    function initHistoryFilter() {
+      const filter = document.getElementById('historyFilter');
+      filter.addEventListener('change', () => {
+        renderHistoryList(filter.value);
+      });
+    }
+
+    function initEditModal() {
+      const overlay = document.getElementById('editModal');
+      const content = document.getElementById('editModalContent');
+      const closeBtn = document.getElementById('closeEditModal');
+      const form = document.getElementById('editForm');
+      const deleteBtn = document.getElementById('deleteRecord');
+
+      function close() {
+        overlay.classList.remove('show');
+        content.classList.remove('show');
+      }
+
+      closeBtn.addEventListener('click', close);
+      overlay.addEventListener('click', close);
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        updateRecord(currentEditId, {
+          activity: document.getElementById('editActivity').value,
+          project: document.getElementById('editProject').value,
+          notes: document.getElementById('editNotes').value
+        });
+        close();
+        renderHistoryList(document.getElementById('historyFilter').value);
+        showToast('记录已更新');
+      });
+
+      deleteBtn.addEventListener('click', () => {
+        if (confirm('确定删除这条记录吗？')) {
+          deleteRecord(currentEditId);
+          close();
+          renderHistoryList(document.getElementById('historyFilter').value);
+          showToast('记录已删除');
+        }
+      });
+    }
+
+    function openEditModal(id) {
+      const record = records.find(r => r.id === id);
+      if (!record) return;
+
+      currentEditId = id;
+      document.getElementById('editActivity').value = record.activity;
+      document.getElementById('editProject').value = record.project || '';
+      document.getElementById('editNotes').value = record.notes || '';
+
+      document.getElementById('editModal').classList.add('show');
+      document.getElementById('editModalContent').classList.add('show');
+    }
+
+    // ==================== URL 参数处理 ====================
+    function handleUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const activity = params.get('activity');
+      const project = params.get('project');
+      const mood = params.get('mood');
+      const notes = params.get('notes');
+
+      if (activity) {
+        addRecord({
+          activity,
+          project: project || '',
+          mood: mood || '',
+          notes: notes || ''
+        });
+        showToast('已通过快捷指令记录');
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
+
+    // ==================== 初始化 ====================
+    function init() {
+      loadRecords();
+      loadProjects();
+
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      renderProjectTags();
+      renderMoodSelector();
+      renderProjectManager();
+      renderHistoryList();
+
+      initTabs();
+      initForm();
+      initAnalysisControls();
+      initSettings();
+      initHistoryFilter();
+      initEditModal();
+      handleUrlParams();
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
